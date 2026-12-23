@@ -4,9 +4,11 @@ WITH score AS (
   count(*) FILTER (WHERE g.winner_side = 'A') AS a,
   count(*) FILTER (WHERE g.winner_side = 'B') AS b
  FROM series s JOIN game g USING (series_id)
- WHERE s.round_no = 4 GROUP BY s.series_id
+ WHERE s.round_no = 13 GROUP BY s.series_id
 )
-SELECT t.title, p.nickname, greatest(a,b) AS won, least(a,b) AS lost
+SELECT t.title, CASE WHEN t.title='Definitive Cup Final'
+ THEN coalesce(p.former_nickname,p.nickname)
+ ELSE p.nickname END AS winner, greatest(a,b) AS won, least(a,b) AS lost
 FROM score JOIN tournament t USING (tournament_id)
 JOIN player p ON p.player_id =
  CASE WHEN a > b THEN player_a_id ELSE player_b_id END
