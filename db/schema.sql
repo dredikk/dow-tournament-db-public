@@ -1,0 +1,70 @@
+CREATE TABLE player (
+ player_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_player PRIMARY KEY,
+ nickname text NOT NULL CONSTRAINT uq_player_nickname UNIQUE,
+ country_code text NOT NULL,
+ registered_date date NOT NULL DEFAULT current_date,
+ clan text,
+ CONSTRAINT ck_player_name CHECK (length(trim(nickname)) BETWEEN 2 AND 32),
+ CONSTRAINT ck_player_country CHECK (country_code ~ '^[A-Z]{2}$'),
+ CONSTRAINT ck_player_clan CHECK (length(trim(clan)) BETWEEN 2 AND 12)
+);
+CREATE TABLE tournament (
+ tournament_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_tournament PRIMARY KEY,
+ title text NOT NULL CONSTRAINT uq_tournament_title UNIQUE,
+ event_date date NOT NULL,
+ organizer text NOT NULL,
+ is_online boolean NOT NULL DEFAULT true,
+ CONSTRAINT ck_tournament_text CHECK (trim(title) <> '' AND trim(organizer) <> '')
+);
+CREATE TABLE participant (
+ tournament_id bigint NOT NULL,
+ player_id bigint NOT NULL,
+ place smallint NOT NULL,
+ prize_rub numeric(10,2) NOT NULL DEFAULT 0,
+ CONSTRAINT pk_participant PRIMARY KEY(tournament_id,player_id),
+ CONSTRAINT fk_participant_tournament FOREIGN KEY(tournament_id) REFERENCES tournament ON DELETE CASCADE ON UPDATE CASCADE,
+ CONSTRAINT fk_participant_player FOREIGN KEY(player_id) REFERENCES player ON DELETE RESTRICT ON UPDATE CASCADE,
+ CONSTRAINT ck_participant_place CHECK (place IN (1,2,3,5,9)),
+ CONSTRAINT ck_participant_prize CHECK (prize_rub >= 0)
+);
+CREATE TABLE series (
+ series_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_series PRIMARY KEY,
+ tournament_id bigint NOT NULL,
+ player_a_id bigint NOT NULL,
+ player_b_id bigint NOT NULL,
+ round_no smallint NOT NULL,
+ slot_no smallint NOT NULL,
+ best_of smallint NOT NULL,
+ CONSTRAINT uq_series_slot UNIQUE(tournament_id,round_no,slot_no),
+ CONSTRAINT fk_series_a FOREIGN KEY(tournament_id,player_a_id) REFERENCES participant ON DELETE CASCADE ON UPDATE CASCADE,
+ CONSTRAINT fk_series_b FOREIGN KEY(tournament_id,player_b_id) REFERENCES participant ON DELETE CASCADE ON UPDATE CASCADE,
+ CONSTRAINT ck_series_players CHECK (player_a_id <> player_b_id),
+ CONSTRAINT ck_series_round CHECK (round_no BETWEEN 1 AND 4 AND slot_no BETWEEN 1 AND power(2,4-round_no)),
+ CONSTRAINT ck_series_format CHECK (best_of IN (1,3,5))
+);
+CREATE TABLE race (
+ race_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_race PRIMARY KEY,
+ name text NOT NULL CONSTRAINT uq_race_name UNIQUE CONSTRAINT ck_race_name CHECK (trim(name) <> '')
+);
+CREATE TABLE map (
+ map_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_map PRIMARY KEY,
+ name text NOT NULL CONSTRAINT uq_map_name UNIQUE CONSTRAINT ck_map_name CHECK (trim(name) <> '')
+);
+CREATE TABLE game (
+ game_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_game PRIMARY KEY,
+ series_id bigint NOT NULL,
+ game_no smallint NOT NULL,
+ map_id bigint NOT NULL,
+ race_a_id bigint NOT NULL,
+ race_b_id bigint NOT NULL,
+ winner_side char(1) NOT NULL,
+ duration_sec integer NOT NULL,
+ CONSTRAINT uq_game_number UNIQUE(series_id,game_no),
+ CONSTRAINT fk_game_series FOREIGN KEY(series_id) REFERENCES series ON DELETE CASCADE ON UPDATE CASCADE,
+ CONSTRAINT fk_game_map FOREIGN KEY(map_id) REFERENCES map ON DELETE RESTRICT ON UPDATE CASCADE,
+ CONSTRAINT fk_game_race_a FOREIGN KEY(race_a_id) REFERENCES race ON DELETE RESTRICT ON UPDATE CASCADE,
+ CONSTRAINT fk_game_race_b FOREIGN KEY(race_b_id) REFERENCES race ON DELETE RESTRICT ON UPDATE CASCADE,
+ CONSTRAINT ck_game_number CHECK (game_no BETWEEN 1 AND 5),
+ CONSTRAINT ck_game_winner CHECK (winner_side IN ('A','B')),
+ CONSTRAINT ck_game_duration CHECK (duration_sec > 0)
+);
