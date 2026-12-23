@@ -1,0 +1,56 @@
+erDiagram
+ player ||--o{ participant : enters
+ tournament ||--o{ participant : includes
+ participant ||--o{ series : side_A
+ participant ||--o{ series : side_B
+ series ||--|{ game : contains
+ map ||--o{ game : hosts
+ race ||--o{ game : side_A
+ race ||--o{ game : side_B
+ player {
+ bigint player_id PK
+ text nickname UK
+ text country_code
+ date registered_date
+ text clan
+ }
+ tournament {
+ bigint tournament_id PK
+ text title UK
+ date event_date
+ text organizer
+ boolean is_online
+ }
+ participant {
+ bigint tournament_id PK,FK
+ bigint player_id PK,FK
+ smallint place
+ numeric prize_rub
+ }
+ series {
+ bigint series_id PK
+ bigint tournament_id FK
+ bigint player_a_id FK
+ bigint player_b_id FK
+ smallint round_no
+ smallint slot_no
+ smallint best_of
+ }
+ game {
+ bigint game_id PK
+ bigint series_id FK
+ smallint game_no
+ bigint map_id FK
+ bigint race_a_id FK
+ bigint race_b_id FK
+ char winner_side
+ integer duration_sec
+ }
+ race {
+ bigint race_id PK
+ text name UK
+ }
+ map {
+ bigint map_id PK
+ text name UK
+ }

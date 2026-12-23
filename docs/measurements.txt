@@ -1,0 +1,775 @@
+01_easy.sql
+-- Какие турниры прошли в первом квартале 2026 года?
+SELECT title, event_date, organizer
+FROM tournament
+WHERE event_date >= DATE '2026-01-01' AND event_date < DATE '2026-04-01'
+ORDER BY event_date, title;
+title|event_date|organizer
+Sector Cup 14|2026-01-03|Sector
+Sector Cup 15|2026-01-31|Orbit
+Sector Cup 16|2026-02-28|Arena
+Sector Cup 17|2026-03-28|Sector
+before                                                   QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1.32..1.33 rows=3 width=23) (actual time=0.073..0.073 rows=4.00 loops=1)
+   Sort Key: event_date, title
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared read=1
+   ->  Seq Scan on tournament  (cost=0.00..1.30 rows=3 width=23) (actual time=0.056..0.057 rows=4.00 loops=1)
+         Filter: ((event_date >= '2026-01-01'::date) AND (event_date < '2026-04-01'::date))
+         Rows Removed by Filter: 16
+         Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=33 read=19 dirtied=1
+ Planning Time: 1.406 ms
+ Execution Time: 0.092 ms
+(12 rows)
+
+
+after                                                   QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1.32..1.33 rows=3 width=23) (actual time=0.072..0.073 rows=4.00 loops=1)
+   Sort Key: event_date, title
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared read=1 written=1
+   ->  Seq Scan on tournament  (cost=0.00..1.30 rows=3 width=23) (actual time=0.065..0.066 rows=4.00 loops=1)
+         Filter: ((event_date >= '2026-01-01'::date) AND (event_date < '2026-04-01'::date))
+         Rows Removed by Filter: 16
+         Buffers: shared read=1 written=1
+ Planning:
+   Buffers: shared hit=9
+ Planning Time: 0.100 ms
+ Execution Time: 0.085 ms
+(12 rows)
+
+
+02_easy.sql
+-- Какие пять партий от 20 минут длились дольше всего?
+SELECT game_id, series_id, duration_sec
+FROM game WHERE duration_sec >= 1200
+ORDER BY duration_sec DESC, game_id LIMIT 5;
+game_id|series_id|duration_sec
+71|41|2399
+368|205|2397
+162|93|2392
+101|59|2391
+154|89|2390
+before                                                     QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=17.72..17.73 rows=5 width=20) (actual time=0.146..0.146 rows=5.00 loops=1)
+   Buffers: shared read=6
+   ->  Sort  (cost=17.72..18.45 rows=291 width=20) (actual time=0.145..0.146 rows=5.00 loops=1)
+         Sort Key: duration_sec DESC, game_id
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared read=6
+         ->  Seq Scan on game  (cost=0.00..12.89 rows=291 width=20) (actual time=0.045..0.104 rows=291.00 loops=1)
+               Filter: (duration_sec >= 1200)
+               Rows Removed by Filter: 260
+               Buffers: shared read=6
+ Planning:
+   Buffers: shared hit=35 read=4 dirtied=1
+ Planning Time: 1.489 ms
+ Execution Time: 0.159 ms
+(14 rows)
+
+
+after                                                              QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.28..0.98 rows=5 width=20) (actual time=0.037..0.048 rows=5.00 loops=1)
+   Buffers: shared read=5 written=1
+   ->  Index Scan using ix_game_duration on game  (cost=0.28..41.37 rows=291 width=20) (actual time=0.036..0.047 rows=5.00 loops=1)
+         Index Cond: (duration_sec >= 1200)
+         Index Searches: 1
+         Buffers: shared read=5 written=1
+ Planning:
+   Buffers: shared hit=14 read=7 dirtied=2
+ Planning Time: 0.176 ms
+ Execution Time: 0.055 ms
+(10 rows)
+
+
+03_easy.sql
+-- Из каких стран зарегистрированы игроки без клана?
+SELECT DISTINCT country_code
+FROM player WHERE clan IS NULL
+ORDER BY country_code;
+country_code
+BR
+DE
+FR
+PL
+RU
+before                                                    QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1.65..1.67 rows=5 width=3) (actual time=0.079..0.079 rows=5.00 loops=1)
+   Sort Key: country_code
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared read=1
+   ->  HashAggregate  (cost=1.54..1.59 rows=5 width=3) (actual time=0.064..0.065 rows=5.00 loops=1)
+         Group Key: country_code
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared read=1
+         ->  Seq Scan on player  (cost=0.00..1.50 rows=18 width=3) (actual time=0.052..0.055 rows=18.00 loops=1)
+               Filter: (clan IS NULL)
+               Rows Removed by Filter: 32
+               Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=18 read=7 dirtied=1
+ Planning Time: 1.479 ms
+ Execution Time: 0.105 ms
+(16 rows)
+
+
+after                                                    QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1.65..1.67 rows=5 width=3) (actual time=0.058..0.059 rows=5.00 loops=1)
+   Sort Key: country_code
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared read=1
+   ->  HashAggregate  (cost=1.54..1.59 rows=5 width=3) (actual time=0.054..0.055 rows=5.00 loops=1)
+         Group Key: country_code
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared read=1
+         ->  Seq Scan on player  (cost=0.00..1.50 rows=18 width=3) (actual time=0.045..0.048 rows=18.00 loops=1)
+               Filter: (clan IS NULL)
+               Rows Removed by Filter: 32
+               Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.059 ms
+ Execution Time: 0.071 ms
+(16 rows)
+
+
+04_easy.sql
+-- Сколько призовых получили первые и вторые места за все турниры?
+SELECT place, sum(prize_rub) AS total_rub
+FROM participant WHERE place IN (1,2)
+GROUP BY place ORDER BY place;
+place|total_rub
+1|147000.00
+2|63000.00
+before                                                       QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=7.32..7.33 rows=5 width=34) (actual time=0.121..0.121 rows=2.00 loops=1)
+   Sort Key: place
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared read=3
+   ->  HashAggregate  (cost=7.20..7.26 rows=5 width=34) (actual time=0.116..0.117 rows=2.00 loops=1)
+         Group Key: place
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared read=3
+         ->  Seq Scan on participant  (cost=0.00..7.00 rows=40 width=5) (actual time=0.068..0.085 rows=40.00 loops=1)
+               Filter: (place = ANY ('{1,2}'::integer[]))
+               Rows Removed by Filter: 280
+               Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=30 read=9
+ Planning Time: 1.323 ms
+ Execution Time: 0.146 ms
+(16 rows)
+
+
+after                                                       QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=7.32..7.33 rows=5 width=34) (actual time=0.123..0.123 rows=2.00 loops=1)
+   Sort Key: place
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared read=3 written=1
+   ->  HashAggregate  (cost=7.20..7.26 rows=5 width=34) (actual time=0.119..0.120 rows=2.00 loops=1)
+         Group Key: place
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared read=3 written=1
+         ->  Seq Scan on participant  (cost=0.00..7.00 rows=40 width=5) (actual time=0.063..0.105 rows=40.00 loops=1)
+               Filter: (place = ANY ('{1,2}'::integer[]))
+               Rows Removed by Filter: 280
+               Buffers: shared read=3 written=1
+ Planning:
+   Buffers: shared hit=12 read=4
+ Planning Time: 0.145 ms
+ Execution Time: 0.146 ms
+(16 rows)
+
+
+05_medium.sql
+-- Кто выиграл каждый турнир и сколько получил?
+SELECT t.title, p.nickname, x.prize_rub
+FROM participant x
+JOIN tournament t USING (tournament_id)
+JOIN player p USING (player_id)
+WHERE x.place = 1 ORDER BY t.event_date, t.title;
+title|nickname|prize_rub
+Sector Cup 1|Raven5|700.00
+Sector Cup 2|Pike4|1400.00
+Sector Cup 3|Flint3|2100.00
+Sector Cup 4|Nova2|2800.00
+Sector Cup 5|Raven5|3500.00
+Sector Cup 6|Nova1|4200.00
+Sector Cup 7|Fox2|4900.00
+Sector Cup 8|Bolt1|5600.00
+Sector Cup 9|Wolf4|6300.00
+Sector Cup 10|North4|7000.00
+Sector Cup 11|Nova3|7700.00
+Sector Cup 12|Pike2|8400.00
+Sector Cup 13|North3|9100.00
+Sector Cup 14|Pike4|9800.00
+Sector Cup 15|Dusk2|10500.00
+Sector Cup 16|Dusk4|11200.00
+Sector Cup 17|Rust2|11900.00
+Sector Cup 18|Raven2|12600.00
+Sector Cup 19|Raven2|13300.00
+Sector Cup 20|North1|14000.00
+before                                                              QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=11.12..11.17 rows=20 width=26) (actual time=0.068..0.069 rows=20.00 loops=1)
+   Sort Key: t.event_date, t.title
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=5
+   ->  Hash Join  (cost=3.58..10.69 rows=20 width=26) (actual time=0.045..0.062 rows=20.00 loops=1)
+         Hash Cond: (x.player_id = p.player_id)
+         Buffers: shared hit=5
+         ->  Hash Join  (cost=1.45..8.51 rows=20 width=28) (actual time=0.029..0.042 rows=20.00 loops=1)
+               Hash Cond: (x.tournament_id = t.tournament_id)
+               Buffers: shared hit=4
+               ->  Seq Scan on participant x  (cost=0.00..7.00 rows=20 width=19) (actual time=0.010..0.020 rows=20.00 loops=1)
+                     Filter: (place = 1)
+                     Rows Removed by Filter: 300
+                     Buffers: shared hit=3
+               ->  Hash  (cost=1.20..1.20 rows=20 width=25) (actual time=0.010..0.010 rows=20.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on tournament t  (cost=0.00..1.20 rows=20 width=25) (actual time=0.005..0.006 rows=20.00 loops=1)
+                           Buffers: shared hit=1
+         ->  Hash  (cost=1.50..1.50 rows=50 width=14) (actual time=0.010..0.011 rows=50.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 11kB
+               Buffers: shared hit=1
+               ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.004..0.006 rows=50.00 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=31 read=10 written=1
+ Planning Time: 0.663 ms
+ Execution Time: 0.093 ms
+(28 rows)
+
+
+after                                                              QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=11.12..11.17 rows=20 width=26) (actual time=0.103..0.105 rows=20.00 loops=1)
+   Sort Key: t.event_date, t.title
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=5
+   ->  Hash Join  (cost=3.58..10.69 rows=20 width=26) (actual time=0.073..0.097 rows=20.00 loops=1)
+         Hash Cond: (x.player_id = p.player_id)
+         Buffers: shared hit=5
+         ->  Hash Join  (cost=1.45..8.51 rows=20 width=28) (actual time=0.048..0.067 rows=20.00 loops=1)
+               Hash Cond: (x.tournament_id = t.tournament_id)
+               Buffers: shared hit=4
+               ->  Seq Scan on participant x  (cost=0.00..7.00 rows=20 width=19) (actual time=0.014..0.030 rows=20.00 loops=1)
+                     Filter: (place = 1)
+                     Rows Removed by Filter: 300
+                     Buffers: shared hit=3
+               ->  Hash  (cost=1.20..1.20 rows=20 width=25) (actual time=0.025..0.025 rows=20.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on tournament t  (cost=0.00..1.20 rows=20 width=25) (actual time=0.017..0.019 rows=20.00 loops=1)
+                           Buffers: shared hit=1
+         ->  Hash  (cost=1.50..1.50 rows=50 width=14) (actual time=0.016..0.016 rows=50.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 11kB
+               Buffers: shared hit=1
+               ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.006..0.010 rows=50.00 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=27 read=2 written=1
+ Planning Time: 0.296 ms
+ Execution Time: 0.135 ms
+(28 rows)
+
+
+06_medium.sql
+-- Какие игроки участвовали менее пяти раз, включая новичков?
+SELECT p.nickname, count(x.tournament_id) AS cups
+FROM player p LEFT JOIN participant x USING (player_id)
+GROUP BY p.player_id HAVING count(x.tournament_id) < 5
+ORDER BY cups, p.nickname;
+nickname|cups
+Flint5|0
+Bolt2|3
+Dusk5|3
+Nova4|3
+Rust3|3
+Dusk1|4
+Dusk3|4
+Pike1|4
+Pike2|4
+before                                                            QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=11.80..11.85 rows=17 width=22) (actual time=0.105..0.106 rows=9.00 loops=1)
+   Sort Key: (count(x.tournament_id)), p.nickname
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4
+   ->  HashAggregate  (cost=10.83..11.46 rows=17 width=22) (actual time=0.097..0.100 rows=9.00 loops=1)
+         Group Key: p.player_id
+         Filter: (count(x.tournament_id) < 5)
+         Batches: 1  Memory Usage: 32kB
+         Rows Removed by Filter: 41
+         Buffers: shared hit=4
+         ->  Hash Right Join  (cost=2.12..9.23 rows=320 width=22) (actual time=0.022..0.065 rows=321.00 loops=1)
+               Hash Cond: (x.player_id = p.player_id)
+               Buffers: shared hit=4
+               ->  Seq Scan on participant x  (cost=0.00..6.20 rows=320 width=16) (actual time=0.004..0.013 rows=320.00 loops=1)
+                     Buffers: shared hit=3
+               ->  Hash  (cost=1.50..1.50 rows=50 width=14) (actual time=0.014..0.014 rows=50.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.007..0.010 rows=50.00 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=9 read=2
+ Planning Time: 0.136 ms
+ Execution Time: 0.128 ms
+(24 rows)
+
+
+after                                                            QUERY PLAN                                                            
+---------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=11.80..11.85 rows=17 width=22) (actual time=0.129..0.130 rows=9.00 loops=1)
+   Sort Key: (count(x.tournament_id)), p.nickname
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4
+   ->  HashAggregate  (cost=10.83..11.46 rows=17 width=22) (actual time=0.122..0.125 rows=9.00 loops=1)
+         Group Key: p.player_id
+         Filter: (count(x.tournament_id) < 5)
+         Batches: 1  Memory Usage: 32kB
+         Rows Removed by Filter: 41
+         Buffers: shared hit=4
+         ->  Hash Right Join  (cost=2.12..9.23 rows=320 width=22) (actual time=0.026..0.083 rows=321.00 loops=1)
+               Hash Cond: (x.player_id = p.player_id)
+               Buffers: shared hit=4
+               ->  Seq Scan on participant x  (cost=0.00..6.20 rows=320 width=16) (actual time=0.005..0.017 rows=320.00 loops=1)
+                     Buffers: shared hit=3
+               ->  Hash  (cost=1.50..1.50 rows=50 width=14) (actual time=0.018..0.018 rows=50.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.008..0.012 rows=50.00 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.127 ms
+ Execution Time: 0.153 ms
+(24 rows)
+
+
+07_medium.sql
+-- На каких картах сыграно минимум 25 партий и какова средняя длительность?
+SELECT m.name, count(*) AS games,
+       round(avg(g.duration_sec)/60,2) AS avg_min
+FROM map m JOIN game g USING (map_id)
+GROUP BY m.map_id HAVING count(*) >= 25
+ORDER BY games DESC, m.name;
+name|games|avg_min
+Badlands|34|23.29
+Fallen City|34|20.93
+Silent Pass|33|24.01
+Dust Plains|32|21.75
+Ash Valley|30|19.10
+Moonbase|30|23.66
+Battle Marshes|29|19.96
+Fatamorgana Ridge|29|16.62
+Quest's Triumph|29|23.01
+Tranquility's End|29|13.95
+Blood River|27|21.39
+Fata Morga|27|19.77
+Quests of Seth|27|22.10
+Outer Reaches|26|22.24
+Steel Bridge|25|20.37
+before                                                          QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=19.28..19.30 rows=7 width=62) (actual time=0.273..0.274 rows=15.00 loops=1)
+   Sort Key: (count(*)) DESC, m.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1 read=6
+   ->  HashAggregate  (cost=18.85..19.19 rows=7 width=62) (actual time=0.259..0.265 rows=15.00 loops=1)
+         Group Key: m.map_id
+         Filter: (count(*) >= 25)
+         Batches: 1  Memory Usage: 32kB
+         Rows Removed by Filter: 5
+         Buffers: shared hit=1 read=6
+         ->  Hash Join  (cost=1.45..14.72 rows=551 width=26) (actual time=0.079..0.179 rows=551.00 loops=1)
+               Hash Cond: (g.map_id = m.map_id)
+               Buffers: shared hit=1 read=6
+               ->  Seq Scan on game g  (cost=0.00..11.51 rows=551 width=12) (actual time=0.056..0.092 rows=551.00 loops=1)
+                     Buffers: shared read=6
+               ->  Hash  (cost=1.20..1.20 rows=20 width=22) (actual time=0.014..0.014 rows=20.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on map m  (cost=0.00..1.20 rows=20 width=22) (actual time=0.009..0.011 rows=20.00 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=41 read=23 dirtied=3 written=2
+ Planning Time: 2.153 ms
+ Execution Time: 0.315 ms
+(24 rows)
+
+
+after                                                          QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=19.28..19.30 rows=7 width=62) (actual time=0.194..0.194 rows=15.00 loops=1)
+   Sort Key: (count(*)) DESC, m.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4 read=3 written=1
+   ->  HashAggregate  (cost=18.85..19.19 rows=7 width=62) (actual time=0.179..0.185 rows=15.00 loops=1)
+         Group Key: m.map_id
+         Filter: (count(*) >= 25)
+         Batches: 1  Memory Usage: 32kB
+         Rows Removed by Filter: 5
+         Buffers: shared hit=4 read=3 written=1
+         ->  Hash Join  (cost=1.45..14.72 rows=551 width=26) (actual time=0.025..0.123 rows=551.00 loops=1)
+               Hash Cond: (g.map_id = m.map_id)
+               Buffers: shared hit=4 read=3 written=1
+               ->  Seq Scan on game g  (cost=0.00..11.51 rows=551 width=12) (actual time=0.012..0.050 rows=551.00 loops=1)
+                     Buffers: shared hit=3 read=3 written=1
+               ->  Hash  (cost=1.20..1.20 rows=20 width=22) (actual time=0.008..0.008 rows=20.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=1
+                     ->  Seq Scan on map m  (cost=0.00..1.20 rows=20 width=22) (actual time=0.004..0.005 rows=20.00 loops=1)
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=24 read=5 dirtied=1 written=1
+ Planning Time: 0.291 ms
+ Execution Time: 0.230 ms
+(24 rows)
+
+
+08_hard.sql
+-- Кто входит в первые пять позиций по призовым с учётом равенства сумм?
+WITH totals AS (
+ SELECT p.nickname, sum(x.prize_rub) AS rub
+ FROM player p JOIN participant x USING (player_id)
+ GROUP BY p.player_id HAVING sum(x.prize_rub) > 0
+), rating AS (
+ SELECT nickname, rub, dense_rank() OVER (ORDER BY rub DESC) AS pos
+ FROM totals
+)
+SELECT pos, nickname, rub FROM rating WHERE pos <= 5
+ORDER BY pos, nickname;
+pos|nickname|rub
+1|Raven2|25900.00
+2|North1|16400.00
+3|Rust2|12200.00
+4|Dusk4|11200.00
+4|Pike4|11200.00
+5|Dusk2|10500.00
+before                                                                        QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=12.91..12.96 rows=17 width=46) (actual time=0.211..0.212 rows=6.00 loops=1)
+   Sort Key: rating.pos, rating.nickname
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1 read=3
+   ->  Subquery Scan on rating  (cost=12.12..12.57 rows=17 width=46) (actual time=0.203..0.207 rows=6.00 loops=1)
+         Buffers: shared hit=1 read=3
+         ->  WindowAgg  (cost=12.12..12.40 rows=17 width=46) (actual time=0.203..0.207 rows=6.00 loops=1)
+               Window: w1 AS (ORDER BY totals.rub ROWS UNBOUNDED PRECEDING)
+               Run Condition: (dense_rank() OVER w1 <= 5)
+               Storage: Memory  Maximum Storage: 17kB
+               Buffers: shared hit=1 read=3
+               ->  Sort  (cost=12.10..12.14 rows=17 width=38) (actual time=0.191..0.191 rows=7.00 loops=1)
+                     Sort Key: totals.rub DESC
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=1 read=3
+                     ->  Subquery Scan on totals  (cost=10.83..11.75 rows=17 width=38) (actual time=0.168..0.182 rows=29.00 loops=1)
+                           Buffers: shared hit=1 read=3
+                           ->  HashAggregate  (cost=10.83..11.58 rows=17 width=46) (actual time=0.168..0.181 rows=29.00 loops=1)
+                                 Group Key: p.player_id
+                                 Filter: (sum(x.prize_rub) > '0'::numeric)
+                                 Batches: 1  Memory Usage: 40kB
+                                 Rows Removed by Filter: 20
+                                 Buffers: shared hit=1 read=3
+                                 ->  Hash Join  (cost=2.12..9.23 rows=320 width=17) (actual time=0.072..0.119 rows=320.00 loops=1)
+                                       Hash Cond: (x.player_id = p.player_id)
+                                       Buffers: shared hit=1 read=3
+                                       ->  Seq Scan on participant x  (cost=0.00..6.20 rows=320 width=11) (actual time=0.048..0.059 rows=320.00 loops=1)
+                                             Buffers: shared read=3
+                                       ->  Hash  (cost=1.50..1.50 rows=50 width=14) (actual time=0.016..0.016 rows=50.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                             Buffers: shared hit=1
+                                             ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.008..0.010 rows=50.00 loops=1)
+                                                   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=8 read=12
+ Planning Time: 0.226 ms
+ Execution Time: 0.251 ms
+(37 rows)
+
+
+after                                                                        QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=12.91..12.96 rows=17 width=46) (actual time=0.173..0.175 rows=6.00 loops=1)
+   Sort Key: rating.pos, rating.nickname
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4
+   ->  Subquery Scan on rating  (cost=12.12..12.57 rows=17 width=46) (actual time=0.166..0.170 rows=6.00 loops=1)
+         Buffers: shared hit=4
+         ->  WindowAgg  (cost=12.12..12.40 rows=17 width=46) (actual time=0.165..0.170 rows=6.00 loops=1)
+               Window: w1 AS (ORDER BY totals.rub ROWS UNBOUNDED PRECEDING)
+               Run Condition: (dense_rank() OVER w1 <= 5)
+               Storage: Memory  Maximum Storage: 17kB
+               Buffers: shared hit=4
+               ->  Sort  (cost=12.10..12.14 rows=17 width=38) (actual time=0.156..0.157 rows=7.00 loops=1)
+                     Sort Key: totals.rub DESC
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=4
+                     ->  Subquery Scan on totals  (cost=10.83..11.75 rows=17 width=38) (actual time=0.138..0.147 rows=29.00 loops=1)
+                           Buffers: shared hit=4
+                           ->  HashAggregate  (cost=10.83..11.58 rows=17 width=46) (actual time=0.137..0.144 rows=29.00 loops=1)
+                                 Group Key: p.player_id
+                                 Filter: (sum(x.prize_rub) > '0'::numeric)
+                                 Batches: 1  Memory Usage: 40kB
+                                 Rows Removed by Filter: 20
+                                 Buffers: shared hit=4
+                                 ->  Hash Join  (cost=2.12..9.23 rows=320 width=17) (actual time=0.030..0.090 rows=320.00 loops=1)
+                                       Hash Cond: (x.player_id = p.player_id)
+                                       Buffers: shared hit=4
+                                       ->  Seq Scan on participant x  (cost=0.00..6.20 rows=320 width=11) (actual time=0.007..0.020 rows=320.00 loops=1)
+                                             Buffers: shared hit=3
+                                       ->  Hash  (cost=1.50..1.50 rows=50 width=14) (actual time=0.014..0.014 rows=50.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                             Buffers: shared hit=1
+                                             ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.006..0.009 rows=50.00 loops=1)
+                                                   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.159 ms
+ Execution Time: 0.208 ms
+(37 rows)
+
+
+09_hard.sql
+-- Каков процент побед каждой расы без зеркальных партий?
+WITH sides AS (
+ SELECT race_a_id AS race_id, winner_side = 'A' AS won
+ FROM game WHERE race_a_id <> race_b_id
+ UNION ALL
+ SELECT race_b_id, winner_side = 'B'
+ FROM game WHERE race_a_id <> race_b_id
+)
+SELECT r.name, count(*) AS played, count(*) FILTER (WHERE won) AS wins,
+ round(100.0 * count(*) FILTER (WHERE won) / count(*), 2) AS win_pct
+FROM sides JOIN race r USING (race_id)
+GROUP BY r.race_id ORDER BY win_pct DESC, r.name;
+name|played|wins|win_pct
+Chaos Space Marines|107|60|56.07
+Dark Eldar|115|63|54.78
+Imperial Guard|101|55|54.46
+Eldar|103|54|52.43
+Sisters of Battle|116|57|49.14
+Necrons|102|49|48.04
+Space Marines|108|51|47.22
+Tau Empire|116|53|45.69
+Orks|102|43|42.16
+before                                                                 QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=49.80..49.83 rows=9 width=68) (actual time=0.547..0.548 rows=9.00 loops=1)
+   Sort Key: (round(((100.0 * (count(*) FILTER (WHERE "*SELECT* 1".won))::numeric) / (count(*))::numeric), 2)) DESC, r.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=6 read=7
+   ->  HashAggregate  (cost=49.46..49.66 rows=9 width=68) (actual time=0.535..0.539 rows=9.00 loops=1)
+         Group Key: r.race_id
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=6 read=7
+         ->  Hash Join  (cost=1.20..49.09 rows=49 width=21) (actual time=0.090..0.430 rows=970.00 loops=1)
+               Hash Cond: ("*SELECT* 1".race_id = r.race_id)
+               Buffers: shared hit=6 read=7
+               ->  Append  (cost=0.00..44.95 rows=1096 width=9) (actual time=0.053..0.285 rows=970.00 loops=1)
+                     Buffers: shared hit=6 read=6
+                     ->  Subquery Scan on "*SELECT* 1"  (cost=0.00..19.74 rows=548 width=9) (actual time=0.053..0.158 rows=485.00 loops=1)
+                           Buffers: shared read=6
+                           ->  Seq Scan on game  (cost=0.00..14.26 rows=548 width=9) (actual time=0.052..0.125 rows=485.00 loops=1)
+                                 Filter: (race_a_id <> race_b_id)
+                                 Rows Removed by Filter: 66
+                                 Buffers: shared read=6
+                     ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..19.74 rows=548 width=9) (actual time=0.008..0.082 rows=485.00 loops=1)
+                           Buffers: shared hit=6
+                           ->  Seq Scan on game game_1  (cost=0.00..14.26 rows=548 width=9) (actual time=0.008..0.057 rows=485.00 loops=1)
+                                 Filter: (race_a_id <> race_b_id)
+                                 Rows Removed by Filter: 66
+                                 Buffers: shared hit=6
+               ->  Hash  (cost=1.09..1.09 rows=9 width=20) (actual time=0.028..0.028 rows=9.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared read=1
+                     ->  Seq Scan on race r  (cost=0.00..1.09 rows=9 width=20) (actual time=0.021..0.022 rows=9.00 loops=1)
+                           Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=27 read=12 dirtied=2
+ Planning Time: 1.773 ms
+ Execution Time: 0.593 ms
+(34 rows)
+
+
+after                                                                 QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=49.80..49.83 rows=9 width=68) (actual time=0.675..0.677 rows=9.00 loops=1)
+   Sort Key: (round(((100.0 * (count(*) FILTER (WHERE "*SELECT* 1".won))::numeric) / (count(*))::numeric), 2)) DESC, r.name
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=12 read=1
+   ->  HashAggregate  (cost=49.46..49.66 rows=9 width=68) (actual time=0.661..0.667 rows=9.00 loops=1)
+         Group Key: r.race_id
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=12 read=1
+         ->  Hash Join  (cost=1.20..49.09 rows=49 width=21) (actual time=0.093..0.519 rows=970.00 loops=1)
+               Hash Cond: ("*SELECT* 1".race_id = r.race_id)
+               Buffers: shared hit=12 read=1
+               ->  Append  (cost=0.00..44.95 rows=1096 width=9) (actual time=0.014..0.307 rows=970.00 loops=1)
+                     Buffers: shared hit=12
+                     ->  Subquery Scan on "*SELECT* 1"  (cost=0.00..19.74 rows=548 width=9) (actual time=0.014..0.124 rows=485.00 loops=1)
+                           Buffers: shared hit=6
+                           ->  Seq Scan on game  (cost=0.00..14.26 rows=548 width=9) (actual time=0.013..0.089 rows=485.00 loops=1)
+                                 Filter: (race_a_id <> race_b_id)
+                                 Rows Removed by Filter: 66
+                                 Buffers: shared hit=6
+                     ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..19.74 rows=548 width=9) (actual time=0.021..0.123 rows=485.00 loops=1)
+                           Buffers: shared hit=6
+                           ->  Seq Scan on game game_1  (cost=0.00..14.26 rows=548 width=9) (actual time=0.020..0.088 rows=485.00 loops=1)
+                                 Filter: (race_a_id <> race_b_id)
+                                 Rows Removed by Filter: 66
+                                 Buffers: shared hit=6
+               ->  Hash  (cost=1.09..1.09 rows=9 width=20) (actual time=0.070..0.070 rows=9.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     Buffers: shared read=1
+                     ->  Seq Scan on race r  (cost=0.00..1.09 rows=9 width=20) (actual time=0.064..0.065 rows=9.00 loops=1)
+                           Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=23 dirtied=1
+ Planning Time: 0.244 ms
+ Execution Time: 0.726 ms
+(34 rows)
+
+
+10_hard.sql
+-- Кто победил в каждом финале и с каким счётом по партиям?
+WITH score AS (
+ SELECT s.series_id, s.tournament_id, s.player_a_id, s.player_b_id,
+  count(*) FILTER (WHERE g.winner_side = 'A') AS a,
+  count(*) FILTER (WHERE g.winner_side = 'B') AS b
+ FROM series s JOIN game g USING (series_id)
+ WHERE s.round_no = 4 GROUP BY s.series_id
+)
+SELECT t.title, p.nickname, greatest(a,b) AS won, least(a,b) AS lost
+FROM score JOIN tournament t USING (tournament_id)
+JOIN player p ON p.player_id =
+ CASE WHEN a > b THEN player_a_id ELSE player_b_id END
+ORDER BY t.event_date, t.title;
+title|nickname|won|lost
+Sector Cup 1|Raven5|3|2
+Sector Cup 2|Pike4|3|2
+Sector Cup 3|Flint3|3|0
+Sector Cup 4|Nova2|3|0
+Sector Cup 5|Raven5|3|0
+Sector Cup 6|Nova1|3|0
+Sector Cup 7|Fox2|3|2
+Sector Cup 8|Bolt1|3|1
+Sector Cup 9|Wolf4|3|2
+Sector Cup 10|North4|3|2
+Sector Cup 11|Nova3|3|1
+Sector Cup 12|Pike2|3|2
+Sector Cup 13|North3|3|1
+Sector Cup 14|Pike4|3|2
+Sector Cup 15|Dusk2|3|1
+Sector Cup 16|Dusk4|3|1
+Sector Cup 17|Rust2|3|2
+Sector Cup 18|Raven2|3|2
+Sector Cup 19|Raven2|3|1
+Sector Cup 20|North1|3|1
+before                                                                        QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=25.09..25.14 rows=20 width=39) (actual time=0.294..0.296 rows=20.00 loops=1)
+   Sort Key: t.event_date, t.title
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=8 read=3
+   ->  Hash Join  (cost=22.54..24.65 rows=20 width=39) (actual time=0.272..0.286 rows=20.00 loops=1)
+         Hash Cond: (score.tournament_id = t.tournament_id)
+         Buffers: shared hit=8 read=3
+         ->  Hash Join  (cost=21.09..23.04 rows=20 width=30) (actual time=0.205..0.215 rows=20.00 loops=1)
+               Hash Cond: (p.player_id = CASE WHEN (score.a > score.b) THEN score.player_a_id ELSE score.player_b_id END)
+               Buffers: shared hit=8 read=2
+               ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.043..0.044 rows=50.00 loops=1)
+                     Buffers: shared read=1
+               ->  Hash  (cost=20.84..20.84 rows=20 width=40) (actual time=0.147..0.147 rows=20.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=8 read=1
+                     ->  Subquery Scan on score  (cost=20.44..20.84 rows=20 width=40) (actual time=0.136..0.142 rows=20.00 loops=1)
+                           Buffers: shared hit=8 read=1
+                           ->  HashAggregate  (cost=20.44..20.64 rows=20 width=48) (actual time=0.136..0.139 rows=20.00 loops=1)
+                                 Group Key: s.series_id
+                                 Batches: 1  Memory Usage: 32kB
+                                 Buffers: shared hit=8 read=1
+                                 ->  Hash Join  (cost=7.00..19.98 rows=37 width=34) (actual time=0.049..0.115 rows=85.00 loops=1)
+                                       Hash Cond: (g.series_id = s.series_id)
+                                       Buffers: shared hit=8 read=1
+                                       ->  Seq Scan on game g  (cost=0.00..11.51 rows=551 width=10) (actual time=0.005..0.031 rows=551.00 loops=1)
+                                             Buffers: shared hit=6
+                                       ->  Hash  (cost=6.75..6.75 rows=20 width=32) (actual time=0.032..0.032 rows=20.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                             Buffers: shared hit=2 read=1
+                                             ->  Seq Scan on series s  (cost=0.00..6.75 rows=20 width=32) (actual time=0.011..0.027 rows=20.00 loops=1)
+                                                   Filter: (round_no = 4)
+                                                   Rows Removed by Filter: 280
+                                                   Buffers: shared hit=2 read=1
+         ->  Hash  (cost=1.20..1.20 rows=20 width=25) (actual time=0.064..0.064 rows=20.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 10kB
+               Buffers: shared read=1
+               ->  Seq Scan on tournament t  (cost=0.00..1.20 rows=20 width=25) (actual time=0.056..0.058 rows=20.00 loops=1)
+                     Buffers: shared read=1
+ Planning:
+   Buffers: shared hit=37 read=11 dirtied=1 written=1
+ Planning Time: 2.160 ms
+ Execution Time: 0.389 ms
+(42 rows)
+
+
+after                                                                        QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=25.09..25.14 rows=20 width=39) (actual time=0.176..0.178 rows=20.00 loops=1)
+   Sort Key: t.event_date, t.title
+   Sort Method: quicksort  Memory: 26kB
+   Buffers: shared hit=10 read=1
+   ->  Hash Join  (cost=22.54..24.65 rows=20 width=39) (actual time=0.158..0.168 rows=20.00 loops=1)
+         Hash Cond: (score.tournament_id = t.tournament_id)
+         Buffers: shared hit=10 read=1
+         ->  Hash Join  (cost=21.09..23.04 rows=20 width=30) (actual time=0.140..0.147 rows=20.00 loops=1)
+               Hash Cond: (p.player_id = CASE WHEN (score.a > score.b) THEN score.player_a_id ELSE score.player_b_id END)
+               Buffers: shared hit=9 read=1
+               ->  Seq Scan on player p  (cost=0.00..1.50 rows=50 width=14) (actual time=0.004..0.006 rows=50.00 loops=1)
+                     Buffers: shared hit=1
+               ->  Hash  (cost=20.84..20.84 rows=20 width=40) (actual time=0.132..0.132 rows=20.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                     Buffers: shared hit=8 read=1
+                     ->  Subquery Scan on score  (cost=20.44..20.84 rows=20 width=40) (actual time=0.122..0.127 rows=20.00 loops=1)
+                           Buffers: shared hit=8 read=1
+                           ->  HashAggregate  (cost=20.44..20.64 rows=20 width=48) (actual time=0.122..0.125 rows=20.00 loops=1)
+                                 Group Key: s.series_id
+                                 Batches: 1  Memory Usage: 32kB
+                                 Buffers: shared hit=8 read=1
+                                 ->  Hash Join  (cost=7.00..19.98 rows=37 width=34) (actual time=0.061..0.108 rows=85.00 loops=1)
+                                       Hash Cond: (g.series_id = s.series_id)
+                                       Buffers: shared hit=8 read=1
+                                       ->  Seq Scan on game g  (cost=0.00..11.51 rows=551 width=10) (actual time=0.004..0.023 rows=551.00 loops=1)
+                                             Buffers: shared hit=6
+                                       ->  Hash  (cost=6.75..6.75 rows=20 width=32) (actual time=0.049..0.049 rows=20.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                             Buffers: shared hit=2 read=1
+                                             ->  Seq Scan on series s  (cost=0.00..6.75 rows=20 width=32) (actual time=0.008..0.045 rows=20.00 loops=1)
+                                                   Filter: (round_no = 4)
+                                                   Rows Removed by Filter: 280
+                                                   Buffers: shared hit=2 read=1
+         ->  Hash  (cost=1.20..1.20 rows=20 width=25) (actual time=0.016..0.016 rows=20.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 10kB
+               Buffers: shared hit=1
+               ->  Seq Scan on tournament t  (cost=0.00..1.20 rows=20 width=25) (actual time=0.011..0.013 rows=20.00 loops=1)
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=28 read=8 written=4
+ Planning Time: 0.482 ms
+ Execution Time: 0.227 ms
+(42 rows)
+
+
