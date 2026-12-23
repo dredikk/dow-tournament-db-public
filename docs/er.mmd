@@ -1,4 +1,5 @@
 erDiagram
+ race ||--o{ player : main_race
  player ||--o{ participant : enters
  tournament ||--o{ participant : includes
  participant ||--o{ series : side_A
@@ -11,7 +12,9 @@ erDiagram
  bigint player_id PK
  text nickname UK
  text country_code
- date registered_date
+ smallint de_mmr
+ bigint race_id FK
+ text former_nickname
  text clan
  }
  tournament {
@@ -19,7 +22,9 @@ erDiagram
  text title UK
  date event_date
  text organizer
- boolean is_online
+ text edition
+ integer announced_rub
+ integer announced_usd
  }
  participant {
  bigint tournament_id PK,FK
