@@ -1,0 +1,4 @@
+dredikk-*.sql
+.env
+*.log
+pgpass.conf
