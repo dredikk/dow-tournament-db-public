@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 CREATE TABLE race (
  race_id bigint GENERATED ALWAYS AS IDENTITY CONSTRAINT pk_race PRIMARY KEY,
  name text NOT NULL CONSTRAINT uq_race_name UNIQUE CONSTRAINT ck_race_name CHECK (trim(name) <> '')
@@ -72,3 +74,13 @@ CREATE TABLE game (
  CONSTRAINT ck_game_winner CHECK (winner_side IN ('A','B')),
  CONSTRAINT ck_game_duration CHECK (duration_sec > 0)
 );
+
+ALTER TABLE public.series ADD CONSTRAINT ex_series_player_round
+ EXCLUDE USING gist (
+   tournament_id WITH =,
+   round_no WITH =,
+   (int8multirange(
+      int8range(player_a_id, player_a_id, '[]'),
+      int8range(player_b_id, player_b_id, '[]')
+   )) WITH &&
+ );
