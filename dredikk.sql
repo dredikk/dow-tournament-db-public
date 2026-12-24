@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ppa5N6ap6aar0NVdAHsidNitvMe4wibqhAIjRJMpyd59hJP9iaNnm5w4Ic9q8kV
+\restrict 24wYYzLt23rz3HSdQh7XRHnAismLJXllQlWwh9or2KsOfG4Duz1cGaXmU5IEtCH
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -27,9 +27,9 @@ DROP DATABASE IF EXISTS dredikk;
 CREATE DATABASE dredikk WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'C';
 
 
-\unrestrict ppa5N6ap6aar0NVdAHsidNitvMe4wibqhAIjRJMpyd59hJP9iaNnm5w4Ic9q8kV
+\unrestrict 24wYYzLt23rz3HSdQh7XRHnAismLJXllQlWwh9or2KsOfG4Duz1cGaXmU5IEtCH
 \connect dredikk
-\restrict ppa5N6ap6aar0NVdAHsidNitvMe4wibqhAIjRJMpyd59hJP9iaNnm5w4Ic9q8kV
+\restrict 24wYYzLt23rz3HSdQh7XRHnAismLJXllQlWwh9or2KsOfG4Duz1cGaXmU5IEtCH
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -42,6 +42,20 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
+
+--
+-- Name: btree_gist; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION btree_gist; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION btree_gist IS 'support for indexing common datatypes in GiST';
+
 
 SET default_tablespace = '';
 
@@ -2216,6 +2230,14 @@ SELECT pg_catalog.setval('public.tournament_tournament_id_seq', 16, true);
 
 
 --
+-- Name: series ex_series_player_round; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.series
+    ADD CONSTRAINT ex_series_player_round EXCLUDE USING gist (tournament_id WITH =, round_no WITH =, int8multirange(VARIADIC ARRAY[int8range(player_a_id, player_a_id, '[]'::text), int8range(player_b_id, player_b_id, '[]'::text)]) WITH &&);
+
+
+--
 -- Name: game pk_game; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2451,5 +2473,5 @@ ALTER TABLE ONLY public.series
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ppa5N6ap6aar0NVdAHsidNitvMe4wibqhAIjRJMpyd59hJP9iaNnm5w4Ic9q8kV
+\unrestrict 24wYYzLt23rz3HSdQh7XRHnAismLJXllQlWwh9or2KsOfG4Duz1cGaXmU5IEtCH
 
